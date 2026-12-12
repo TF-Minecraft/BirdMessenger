@@ -9,6 +9,8 @@ import java.util.UUID;
 import net.tfminecraft.birdmessenger.BirdConfig;
 import net.tfminecraft.birdmessenger.util.ItemGive;
 import net.tfminecraft.birdmessenger.util.LetterContents;
+import net.tfminecraft.rpcharacters.RPCharacters;
+import net.tfminecraft.rpcharacters.objects.RPCharacter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -18,9 +20,52 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class DeliverySessionCoverageTest {
+  @Test
+  void imprisonedCheckHandlesNullDisabledMissingAndMarkedCharacters() {
+    Player player = mock(Player.class);
+    PlayerInventory inventory = mock(PlayerInventory.class);
+    when(player.getInventory()).thenReturn(inventory);
+    when(inventory.getMaxStackSize()).thenReturn(64);
+    when(inventory.getStorageContents()).thenReturn(new ItemStack[1]);
+    ItemStack letter = mock(ItemStack.class);
+    when(letter.getAmount()).thenReturn(1);
+    when(letter.getMaxStackSize()).thenReturn(64);
+    PluginManager manager = mock(PluginManager.class);
+    RPCharacter character = mock(RPCharacter.class);
+    try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+        MockedStatic<RPCharacters> characters = mockStatic(RPCharacters.class)) {
+      bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+      assertFalse(MailDelivery.isImprisoned(null));
+
+      when(manager.isPluginEnabled("RPCharacters")).thenReturn(false);
+      assertFalse(MailDelivery.isImprisoned(player));
+      assertTrue(MailDelivery.canReceive(player, letter));
+
+      when(manager.isPluginEnabled("RPCharacters")).thenReturn(true);
+      characters.when(() -> RPCharacters.getActiveCharacter(player)).thenReturn(null);
+      assertFalse(MailDelivery.isImprisoned(player));
+      assertTrue(MailDelivery.canReceive(player, letter));
+
+      characters.when(() -> RPCharacters.getActiveCharacter(player)).thenReturn(character);
+      when(character.isPrisonSwitch()).thenReturn(false);
+      assertFalse(MailDelivery.isImprisoned(player));
+      assertTrue(MailDelivery.canReceive(player, letter));
+
+      when(character.isPrisonSwitch()).thenReturn(true);
+      assertTrue(MailDelivery.isImprisoned(player));
+      assertFalse(MailDelivery.canReceive(player, letter));
+
+      when(character.isPrisonSwitch()).thenReturn(false);
+      when(inventory.getStorageContents()).thenReturn(new ItemStack[0]);
+      assertFalse(MailDelivery.canReceive(player, letter));
+    }
+  }
+
   @Test
   void deliveryRequiresRoomForTheCompleteStackWithoutChangingTheInventory() {
     Player player = mock(Player.class);

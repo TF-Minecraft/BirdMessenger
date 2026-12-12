@@ -12,6 +12,8 @@ import org.bukkit.inventory.ItemStack;
 import net.tfminecraft.birdmessenger.BirdConfig;
 import net.tfminecraft.birdmessenger.session.SendSession;
 import net.tfminecraft.birdmessenger.util.ItemGive;
+import net.tfminecraft.rpcharacters.RPCharacters;
+import net.tfminecraft.rpcharacters.objects.RPCharacter;
 import net.tfminecraft.tlibs.character.Characters;
 
 public final class MailDelivery {
@@ -21,6 +23,19 @@ public final class MailDelivery {
 
 	public MailDelivery(BirdConfig config) {
 		this.config = config;
+	}
+
+	public static boolean isImprisoned(Player owner) {
+		if (owner == null || !Bukkit.getPluginManager().isPluginEnabled("RPCharacters")) {
+			return false;
+		}
+		RPCharacter active = RPCharacters.getActiveCharacter(owner);
+		return active != null && active.isPrisonSwitch();
+	}
+
+	/** Whether {@code owner} can accept {@code letter} right now (not imprisoned, alive, and has room). */
+	public static boolean canReceive(Player owner, ItemStack letter) {
+		return !isImprisoned(owner) && hasRoom(owner, letter);
 	}
 
 	/** Checks storage slots without adding items or counting armour and offhand slots. */

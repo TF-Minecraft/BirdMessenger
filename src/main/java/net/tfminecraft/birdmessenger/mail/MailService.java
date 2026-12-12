@@ -136,7 +136,7 @@ public final class MailService {
 			return;
 		}
 		store.drainPending(session.ref(), () -> SendSession.isCurrent(owner, session),
-				pending -> MailDelivery.hasRoom(owner, pending.item), pending -> {
+				pending -> MailDelivery.canReceive(owner, pending.item), pending -> {
 			if (pending.returned) {
 				delivery.returnUnsent(owner, pending.item);
 			} else if (pending.recipientDied) {
@@ -147,7 +147,7 @@ public final class MailService {
 		});
 		// Letters returned to the account, whichever of its characters is played.
 		store.drainReturned(session.ref().ownerId(), () -> SendSession.isCurrent(owner, session),
-				pending -> MailDelivery.hasRoom(owner, pending.item),
+				pending -> MailDelivery.canReceive(owner, pending.item),
 				pending -> delivery.returnToSender(owner, pending.item, false));
 	}
 
@@ -167,7 +167,7 @@ public final class MailService {
 		}
 		Player owner = Bukkit.getPlayer(mail.getOwnerUuid());
 		if (owner != null && owner.isOnline() && MailDelivery.isActiveCharacter(owner, mail.getCharacterId())
-				&& MailDelivery.hasRoom(owner, mail.getItem())) {
+				&& MailDelivery.canReceive(owner, mail.getItem())) {
 			store.removeInFlight(mail.getId());
 			delivery.deliver(owner, mail);
 			DiscordNotifyService.notifyFlightComplete(plugin, mail);
