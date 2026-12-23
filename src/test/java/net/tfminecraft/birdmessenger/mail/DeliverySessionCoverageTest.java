@@ -3,10 +3,13 @@ package net.tfminecraft.birdmessenger.mail;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import net.kyori.adventure.text.Component;
+import java.util.List;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.UUID;
-import net.tfminecraft.birdmessenger.BirdConfig;
 import net.tfminecraft.birdmessenger.util.ItemGive;
 import net.tfminecraft.birdmessenger.util.LetterContents;
 import net.tfminecraft.rpcharacters.RPCharacters;
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 class DeliverySessionCoverageTest {
+  @RegisterExtension final Said said = new Said();
   @Test
   void imprisonedCheckHandlesNullDisabledMissingAndMarkedCharacters() {
     Player player = mock(Player.class);
@@ -157,11 +161,7 @@ class DeliverySessionCoverageTest {
 
   @Test
   void deliveryUsesACloneAndNotifiesOnlyAnOnlineSender() {
-    BirdConfig config = mock(BirdConfig.class);
-    when(config.msgDeliveredRecipient("§aRecipient")).thenReturn("For recipient");
-    when(config.msgDeliveredRecipient("Owner")).thenReturn("For owner");
-    when(config.msgDeliveredSender()).thenReturn("Delivered");
-    MailDelivery delivery = new MailDelivery(config);
+    MailDelivery delivery = new MailDelivery();
     Player owner = mock(Player.class);
     Player sender = mock(Player.class);
     when(owner.getName()).thenReturn("Owner");
@@ -190,15 +190,21 @@ class DeliverySessionCoverageTest {
       assertEquals(123456L, mail.getDeliveryTime());
       bukkit.when(() -> Bukkit.getPlayer(senderId)).thenReturn(sender);
       delivery.deliver(owner, mail);
-      verify(sender, never()).sendMessage(anyString());
+      assertEquals(
+          List.of("A bird lands at your feet with a letter for Recipient."), said.only(owner));
       when(sender.isOnline()).thenReturn(true);
       delivery.deliver(owner, mail);
-      verify(sender).sendMessage("Delivered");
-      verify(owner, times(2)).sendMessage("For recipient");
+      assertEquals(List.of("Your letter was delivered!"), said.to(sender));
+      assertEquals(
+          List.of(
+              "A bird lands at your feet with a letter for Recipient.",
+              "A bird lands at your feet with a letter for Recipient."),
+          said.to(owner));
       give.verify(() -> ItemGive.giveOrDrop(owner, copy), times(2));
       give.verify(() -> ItemGive.giveOrDrop(owner, letter), never());
       delivery.deliver(owner, letter, null, " ");
-      verify(owner).sendMessage("For owner");
+      assertEquals("A bird lands at your feet with a letter for Owner.", said.to(owner).getLast());
+      assertEquals(3, said.to(owner).size());
       assertEquals(
           "",
           new StoredMail(UUID.randomUUID(), null, UUID.randomUUID(), "id", null, letter, 0)
@@ -208,10 +214,12 @@ class DeliverySessionCoverageTest {
 
   @Test
   void aFailedNoticeAfterTheHandOverDoesNotReachTheCaller() {
-    BirdConfig config = mock(BirdConfig.class);
-    MailDelivery delivery = new MailDelivery(config);
+    MailDelivery delivery = new MailDelivery();
     Player owner = mock(Player.class);
-    doThrow(new IllegalStateException("closed")).when(owner).sendMessage(nullable(String.class));
+    said.stopCatching();
+    doThrow(new IllegalStateException("closed")).when(owner).sendMessage(any(Component.class));
+    doThrow(new IllegalStateException("closed")).when(owner)
+        .playSound(nullable(Location.class), any(Sound.class), anyFloat(), anyFloat());
     ItemStack letter = mock(ItemStack.class);
     ItemStack copy = mock(ItemStack.class);
     when(letter.clone()).thenReturn(copy);
@@ -224,10 +232,7 @@ class DeliverySessionCoverageTest {
 
   @Test
   void sentLettersComeBackSayingWhyWhenTheyCould() {
-    BirdConfig config = mock(BirdConfig.class);
-    when(config.msgReturnedRecipientDied()).thenReturn("Recipient died");
-    when(config.msgReturnedToSender()).thenReturn("Returned");
-    MailDelivery delivery = new MailDelivery(config);
+    MailDelivery delivery = new MailDelivery();
     Player owner = mock(Player.class);
     ItemStack letter = mock(ItemStack.class);
     ItemStack copy = mock(ItemStack.class);
@@ -240,17 +245,17 @@ class DeliverySessionCoverageTest {
       delivery.returnToSender(owner, letter, false);
       give.verify(() -> ItemGive.giveOrDrop(owner, copy), times(2));
     }
-    var order = inOrder(owner);
-    order.verify(owner).sendMessage("Recipient died");
-    order.verify(owner).sendMessage("Returned");
+    assertEquals(
+        List.of(
+            "A bird brings back a letter you sent. Returned: the recipient has died.",
+            "A bird brings back a letter you sent. Returned."),
+        said.only(owner));
     verify(owner, times(2)).playSound((Location) isNull(), eq(Sound.ENTITY_PARROT_FLY), eq(1f), eq(1f));
   }
 
   @Test
   void returnedLetterArrivesAsTheWritersOwnUnsentLetter() {
-    BirdConfig config = mock(BirdConfig.class);
-    when(config.msgUnsentReturned()).thenReturn("Unsent back");
-    MailDelivery delivery = new MailDelivery(config);
+    MailDelivery delivery = new MailDelivery();
     Player owner = mock(Player.class);
     ItemStack letter = mock(ItemStack.class);
     ItemStack copy = mock(ItemStack.class);
@@ -262,8 +267,8 @@ class DeliverySessionCoverageTest {
       delivery.returnUnsent(owner, letter);
       give.verify(() -> ItemGive.giveOrDrop(owner, copy));
     }
-    verify(owner).sendMessage("Unsent back");
-    verify(owner, never()).sendMessage(contains("letter for"));
+    assertEquals(
+        List.of("A bird lands at your feet and returns your unsent letter."), said.only(owner));
     verify(owner).playSound((Location) isNull(), eq(Sound.ENTITY_PARROT_FLY), eq(1f), eq(1f));
   }
 

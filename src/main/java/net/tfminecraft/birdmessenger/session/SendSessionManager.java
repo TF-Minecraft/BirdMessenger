@@ -19,6 +19,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.birdmessenger.gui.CharacterPickerGui;
 import net.tfminecraft.birdmessenger.gui.LetterGui;
 import net.tfminecraft.birdmessenger.mail.MailStore.PendingLetter;
@@ -128,8 +129,8 @@ public final class SendSessionManager {
 			player.closeInventory();
 		}
 		if (!returned.isEmpty() && canReturn(player, session, ending)) {
-			player.sendMessage(plugin.config().msgLetterReturned());
-			if (cancelledMessage) player.sendMessage(plugin.config().msgLetterCancelled());
+			Texts.send(player, "send.returned");
+			if (cancelledMessage) Texts.send(player, "send.cancelled");
 			player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
 		}
 	}

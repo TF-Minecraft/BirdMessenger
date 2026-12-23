@@ -3,6 +3,8 @@ package net.tfminecraft.birdmessenger.listener;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -57,6 +59,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 class GuiListenerCoverageTest {
+  @RegisterExtension final Said said = new Said();
   private final UUID playerId = UUID.fromString("dd74c46f-7a9a-4eb3-8da5-8482e12d0ec0");
   private final ItemStack[] topItems = new ItemStack[54];
   private final ItemStack[] playerItems = new ItemStack[41];
@@ -85,11 +88,6 @@ class GuiListenerCoverageTest {
     plugin = mock(BirdMessenger.class);
     config = mock(BirdConfig.class);
     when(plugin.config()).thenReturn(config);
-    when(config.msgOnlyLetters()).thenReturn("Only letters");
-    when(config.msgOneLetter()).thenReturn("One letter");
-    when(config.msgLetterReturned()).thenReturn("Returned");
-    when(config.msgLetterCancelled()).thenReturn("Cancelled");
-    when(config.msgPickerConfirmNeeded()).thenReturn("Select a recipient");
     sessions = new SendSessionManager(plugin);
     when(plugin.sessions()).thenReturn(sessions);
     mail = mock(MailService.class);
@@ -176,7 +174,7 @@ class GuiListenerCoverageTest {
     when(event.getHotbarButton()).thenReturn(2);
     listener.onClick(event);
     assertTrue(event.isCancelled());
-    verify(player).sendMessage("Only letters");
+    assertEquals(List.of("Only letters can be sent by bird."), said.only(player));
     assertSame(unrelated, playerItems[2]);
     assertEquals(3, unrelated.getAmount());
     assertNull(topItems[LetterGui.LETTER_SLOT]);
@@ -190,7 +188,7 @@ class GuiListenerCoverageTest {
     InventoryClickEvent event = click(null, InventoryAction.HOTBAR_SWAP, ClickType.SWAP_OFFHAND);
     listener.onClick(event);
     assertTrue(event.isCancelled());
-    verify(player).sendMessage("Only letters");
+    assertEquals(List.of("Only letters can be sent by bird."), said.only(player));
     assertSame(unrelated, playerItems[40]);
     assertEquals(2, unrelated.getAmount());
     assertNull(topItems[LetterGui.LETTER_SLOT]);
@@ -284,7 +282,7 @@ class GuiListenerCoverageTest {
     InventoryClickEvent event = click(cursor, InventoryAction.PLACE_ALL, ClickType.LEFT);
     listener.onClick(event);
     assertTrue(event.isCancelled());
-    verify(player).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time."), said.only(player));
     assertEquals(4, cursor.getAmount());
     assertNull(topItems[LetterGui.LETTER_SLOT]);
     assertTrue(later.isEmpty());
@@ -297,7 +295,7 @@ class GuiListenerCoverageTest {
         drag(cursor, Map.of(LetterGui.LETTER_SLOT, stack(true, 3), 12, stack(true, 1)));
     listener.onDrag(event);
     assertTrue(event.isCancelled());
-    verify(player).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time."), said.only(player));
     assertEquals(4, cursor.getAmount());
     assertNull(topItems[LetterGui.LETTER_SLOT]);
   }
@@ -366,7 +364,7 @@ class GuiListenerCoverageTest {
     InventoryClickEvent event = click(cursor, InventoryAction.PLACE_ALL, ClickType.LEFT);
     listener.onClick(event);
     assertTrue(event.isCancelled());
-    verify(player).sendMessage("Only letters");
+    assertEquals(List.of("Only letters can be sent by bird."), said.only(player));
     assertEquals(5, cursor.getAmount());
     assertNull(topItems[LetterGui.LETTER_SLOT]);
     assertTrue(later.isEmpty());
@@ -406,7 +404,7 @@ class GuiListenerCoverageTest {
     InventoryClickEvent second = click(cursor, InventoryAction.PLACE_ONE, ClickType.RIGHT);
     listener.onClick(second);
     assertTrue(second.isCancelled());
-    verify(player).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time."), said.only(player));
     assertEquals(1, later.size(), "Rejected placement must not close the GUI");
     assertSame(existing, topItems[LetterGui.LETTER_SLOT]);
     assertEquals(1, existing.getAmount());
@@ -424,7 +422,7 @@ class GuiListenerCoverageTest {
     InventoryClickEvent multiple = click(cursor, InventoryAction.PLACE_SOME, ClickType.LEFT);
     listener.onClick(multiple);
     assertTrue(multiple.isCancelled());
-    verify(player).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time."), said.only(player));
     assertEquals(8, cursor.getAmount());
     assertEquals(1, later.size());
   }
@@ -459,7 +457,7 @@ class GuiListenerCoverageTest {
     listener.onClick(cursor);
     assertTrue(numberKey.isCancelled());
     assertTrue(cursor.isCancelled());
-    verify(player, times(2)).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time.", "You can only place one letter at a time."), said.only(player));
     assertEquals(2, stack.getAmount());
     assertTrue(later.isEmpty());
   }
@@ -488,7 +486,7 @@ class GuiListenerCoverageTest {
     assertFalse(emptyCursor.isCancelled());
     assertTrue(later.isEmpty());
     verify(player, never()).closeInventory();
-    verify(player, never()).sendMessage(anyString());
+    assertEquals(List.of(), said.to(player));
   }
 
   @Test
@@ -522,7 +520,7 @@ class GuiListenerCoverageTest {
     InventoryDragEvent empty = drag(air, Map.of(LetterGui.LETTER_SLOT, stack(false, 1)));
     listener.onDrag(empty);
     assertTrue(empty.isCancelled());
-    verify(player, times(1)).sendMessage("Only letters");
+    assertEquals(List.of("Only letters can be sent by bird."), said.only(player));
     usePicker();
     InventoryDragEvent picker = drag(stack(true, 1), Map.of(10, stack(true, 1)));
     listener.onDrag(picker);
@@ -543,14 +541,14 @@ class GuiListenerCoverageTest {
     InventoryClickEvent unrelated = shift(invalid);
     listener.onClick(unrelated);
     assertTrue(unrelated.isCancelled());
-    verify(player).sendMessage("Only letters");
+    assertEquals(List.of("Only letters can be sent by bird."), said.only(player));
     ItemStack existing = stack(true, 1);
     topItems[LetterGui.LETTER_SLOT] = existing;
     ItemStack letter = stack(true, 2);
     InventoryClickEvent occupied = shift(letter);
     listener.onClick(occupied);
     assertTrue(occupied.isCancelled());
-    verify(player).sendMessage("One letter");
+    assertEquals(List.of("You can only place one letter at a time."), said.only(player));
     assertSame(existing, topItems[LetterGui.LETTER_SLOT]);
     assertEquals(4, invalid.getAmount());
     assertEquals(2, letter.getAmount());
@@ -661,8 +659,7 @@ class GuiListenerCoverageTest {
       give.verifyNoMoreInteractions();
     }
     assertNull(sessions.get(playerId));
-    verify(player).sendMessage("Returned");
-    verify(player).sendMessage("Cancelled");
+    assertEquals(List.of("Your letter has been returned to you.", "Letter cancelled."), said.only(player));
   }
 
   @Test
@@ -775,7 +772,7 @@ class GuiListenerCoverageTest {
     usePicker();
     SendSession session = sessions.getOrCreate(player);
     listener.onClick(pickerClick(CharacterPickerGui.SLOT_CONFIRM));
-    verify(player).sendMessage("Select a recipient");
+    assertEquals(List.of("Select a character first."), said.only(player));
     verify(player, never()).closeInventory();
     session.setSelected(target());
     listener.onClick(pickerClick(CharacterPickerGui.SLOT_CONFIRM));

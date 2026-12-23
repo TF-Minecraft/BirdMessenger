@@ -16,6 +16,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.birdmessenger.gui.CharacterPickerGui;
 import net.tfminecraft.birdmessenger.gui.LetterGui;
 import net.tfminecraft.birdmessenger.session.SelectedTarget;
@@ -73,11 +74,11 @@ public final class GuiListener implements Listener {
 				if (!LetterItems.isLetter(plugin.config(), cursor)) {
 					event.setCancelled(true);
 					if (cursor != null && cursor.getType() != Material.AIR) {
-						player.sendMessage(plugin.config().msgOnlyLetters());
+						Texts.send(player, "mailbox.only-letters");
 					}
 				} else if (event.getNewItems().get(rawSlot).getAmount() > 1) {
 					event.setCancelled(true);
-					player.sendMessage(plugin.config().msgOneLetter());
+					Texts.send(player, "mailbox.one-letter");
 					return;
 				}
 			}
@@ -135,13 +136,13 @@ public final class GuiListener implements Listener {
 			boolean letter = LetterItems.isLetter(plugin.config(), incoming);
 			if (incoming != null && incoming.getType() != Material.AIR && !letter) {
 				event.setCancelled(true);
-				player.sendMessage(plugin.config().msgOnlyLetters());
+				Texts.send(player, "mailbox.only-letters");
 				return;
 			}
 			if (letter) {
 				if (placesMultiple(event, top, incoming)) {
 					event.setCancelled(true);
-					player.sendMessage(plugin.config().msgOneLetter());
+					Texts.send(player, "mailbox.one-letter");
 					return;
 				}
 				Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -161,12 +162,12 @@ public final class GuiListener implements Listener {
 			}
 			event.setCancelled(true);
 			if (!LetterItems.isLetter(plugin.config(), current)) {
-				player.sendMessage(plugin.config().msgOnlyLetters());
+				Texts.send(player, "mailbox.only-letters");
 				return;
 			}
 			ItemStack existing = top.getItem(LetterGui.LETTER_SLOT);
 			if (existing != null && !existing.getType().isAir()) {
-				player.sendMessage(plugin.config().msgOneLetter());
+				Texts.send(player, "mailbox.one-letter");
 				return;
 			}
 			ItemStack one = current.clone();
@@ -241,7 +242,7 @@ public final class GuiListener implements Listener {
 		if (slot == CharacterPickerGui.SLOT_CONFIRM) {
 			SelectedTarget selected = session.getSelected();
 			if (selected == null) {
-				player.sendMessage(plugin.config().msgPickerConfirmNeeded());
+				Texts.send(player, "picker.nobody-chosen");
 				return;
 			}
 			ItemStack letter = session.getLetter();

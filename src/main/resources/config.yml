@@ -1,3 +1,4 @@
+# Texts are in messages.yml.
 coop: iaf(tfmc:bird_coop)
 letter: ia.iasurvival:letter
 # The default also accepts its sealed/opened variants and the items in letters-config.yml.
@@ -16,35 +17,7 @@ max-seconds: 600
 # Retained configuration key; flight ETA is distance-based and does not use this value.
 delivery-delay-ticks: 22000
 
-gui:
-  letter-title: "Bird Messenger"
-  picker-title: "Send letter"
-  pane-name: " "
-
 discord:
   enabled: true
   include-sender: false
   include-contents: false
-
-messages:
-  only-letters: "&cOnly letters can be sent by bird."
-  one-letter: "&cYou can only place one letter at a time."
-  rpc-missing: "&cCharacter mail is unavailable right now."
-  no-targets: "&cNo characters are available to send to."
-  bird-left: "&aThe bird has left with your letter. &7Estimated arrival in {time}."
-  letter-returned: "&eYour letter has been returned to you."
-  letter-cancelled: "&cLetter cancelled."
-  unsent-returned: "&bA bird lands at your feet and returns your unsent letter."
-  returned-recipient-died: "&eA bird brings back a letter you sent. Returned: the recipient has died."
-  returned-to-sender: "&eA bird brings back a letter you sent. Returned."
-  picker-select: "&7Click a character, then confirm."
-  picker-confirm-needed: "&cSelect a character first."
-  recipient-unavailable: "&cThat character is no longer available for mail. Your letter has been returned."
-  different-world: "&cThe bird cannot reach them from here."
-  delivered-recipient: "&bA bird lands at your feet with a letter for {character}."
-  delivered-sender: "&bYour letter was delivered!"
-  waiting-for-character: "&7Your letter is waiting until they play that character."
-  letter-pending-offline: "&7Your letter is waiting until they log in."
-  cannot-send-to-self: "&cYou cannot send a letter to your own characters."
-  discord-dm-sent: "&7They have been sent a Discord DM about your letter."
-  discord-dm-failed: "&7Could not notify them on Discord (they may not have a linked account)."

@@ -3,6 +3,8 @@ package net.tfminecraft.birdmessenger.gui;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.kyori.adventure.text.Component;
+import net.tfminecraft.birdmessenger.Texts;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -44,7 +46,7 @@ class GuiPresentationCoverageTest {
   void letterGuiLeavesOnlyTheLetterSlotEmptyAndNamesTheBorder() {
     try (Harness h = new Harness()) {
       SendSession session = mock(SendSession.class);
-      LetterGui gui = new LetterGui(h.plugin, session);
+      LetterGui gui = new LetterGui(session);
       assertSame(session, gui.session());
       verify(session).setLetterInventory(gui.getInventory());
       assertEquals(9, gui.getInventory().getSize());
@@ -56,7 +58,7 @@ class GuiPresentationCoverageTest {
       assertEquals(Material.GRAY_STAINED_GLASS_PANE, pane.getType());
       assertTrue(slots.values().stream().allMatch(item -> item == pane));
       ItemMeta meta = pane.getItemMeta();
-      verify(meta).setDisplayName(" ");
+      verify(meta).displayName(Texts.item("mailbox.pane"));
       verify(pane).setItemMeta(meta);
     }
   }
@@ -75,7 +77,7 @@ class GuiPresentationCoverageTest {
                 "texture" + i,
                 "signature" + i));
       SendSession session = mock(SendSession.class);
-      CharacterPickerGui gui = new CharacterPickerGui(h.plugin, session, targets);
+      CharacterPickerGui gui = new CharacterPickerGui(session, targets);
       assertSame(session, gui.session());
       assertSame(targets, gui.targets());
       assertEquals(54, gui.getInventory().getSize());
@@ -83,7 +85,7 @@ class GuiPresentationCoverageTest {
       Map<Integer, ItemStack> slots = h.contents.get(gui.getInventory());
       assertEquals(48, slots.size());
       assertFalse(slots.containsKey(CharacterPickerGui.SLOT_PREV));
-      verify(slots.get(CharacterPickerGui.SLOT_NEXT).getItemMeta()).setDisplayName("§eNext");
+      verify(slots.get(CharacterPickerGui.SLOT_NEXT).getItemMeta()).displayName(Texts.button("next"));
       assertSame(targets.getFirst(), gui.targetAt(0, 0));
       assertSame(targets.getLast(), gui.targetAt(1, 0));
       assertNull(gui.targetAt(0, -1));
@@ -98,19 +100,19 @@ class GuiPresentationCoverageTest {
       assertFalse(slots.containsKey(CharacterPickerGui.SLOT_NEXT));
       ItemMeta selected = slots.get(0).getItemMeta();
       verify(selected).setDisplayName("§aCharacter 45");
-      verify(selected).setLore(List.of("§aSelected"));
+      verify(selected).lore(List.of(Texts.item("picker.selected")));
       verify(selected).addEnchant(Enchantment.UNBREAKING, 1, true);
       verify(selected).addItemFlags(ItemFlag.HIDE_ENCHANTS);
-      verify(slots.get(CharacterPickerGui.SLOT_PREV).getItemMeta()).setDisplayName("§ePrevious");
+      verify(slots.get(CharacterPickerGui.SLOT_PREV).getItemMeta()).displayName(Texts.button("back"));
       gui.render(-10, null);
       assertEquals(48, slots.size());
-      verify(slots.get(0).getItemMeta()).setLore(List.of());
+      verify(slots.get(0).getItemMeta()).lore(List.of());
       gui.setTargets(List.of());
       gui.render(100, null);
       assertEquals(0, gui.maxPage());
       assertEquals(2, slots.size());
-      verify(slots.get(CharacterPickerGui.SLOT_CANCEL).getItemMeta()).setDisplayName("§cCancel");
-      verify(slots.get(CharacterPickerGui.SLOT_CONFIRM).getItemMeta()).setDisplayName("§aConfirm");
+      verify(slots.get(CharacterPickerGui.SLOT_CANCEL).getItemMeta()).displayName(Texts.button("cancel"));
+      verify(slots.get(CharacterPickerGui.SLOT_CONFIRM).getItemMeta()).displayName(Texts.button("confirm"));
     }
   }
 
@@ -194,7 +196,7 @@ class GuiPresentationCoverageTest {
       PluginManager manager = mock(PluginManager.class);
       bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
       bukkit
-          .when(() -> Bukkit.createInventory(any(InventoryHolder.class), anyInt(), anyString()))
+          .when(() -> Bukkit.createInventory(any(InventoryHolder.class), anyInt(), any(Component.class)))
           .thenAnswer(
               call -> {
                 Inventory inventory = mock(Inventory.class);

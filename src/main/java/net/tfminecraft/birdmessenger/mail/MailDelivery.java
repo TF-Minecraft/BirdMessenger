@@ -9,7 +9,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import net.tfminecraft.birdmessenger.BirdConfig;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.birdmessenger.session.SendSession;
 import net.tfminecraft.birdmessenger.util.ItemGive;
 import net.tfminecraft.rpcharacters.RPCharacters;
@@ -18,12 +18,6 @@ import net.tfminecraft.tlibs.character.Characters;
 
 public final class MailDelivery {
 	private static final Logger LOGGER = Logger.getLogger("BirdMessenger");
-
-	private final BirdConfig config;
-
-	public MailDelivery(BirdConfig config) {
-		this.config = config;
-	}
 
 	public static boolean isImprisoned(Player owner) {
 		if (owner == null || !Bukkit.getPluginManager().isPluginEnabled("RPCharacters")) {
@@ -80,12 +74,12 @@ public final class MailDelivery {
 			String display = addresseeDisplayTab != null && !addresseeDisplayTab.isBlank()
 					? addresseeDisplayTab
 					: owner.getName();
-			owner.sendMessage(config.msgDeliveredRecipient(display));
+			Texts.send(owner, "delivery.arrived", Texts.character(display));
 			owner.playSound(owner.getLocation(), Sound.ENTITY_PARROT_FLY, 1f, 1f);
 			if (senderUuid != null) {
 				Player sender = Bukkit.getPlayer(senderUuid);
 				if (sender != null && sender.isOnline()) {
-					sender.sendMessage(config.msgDeliveredSender());
+					Texts.send(sender, "delivery.delivered");
 					sender.playSound(sender.getLocation(), Sound.ENTITY_PARROT_FLY, 1f, 1f);
 				}
 			}
@@ -99,7 +93,7 @@ public final class MailDelivery {
 		}
 		ItemGive.giveOrDrop(owner, letter.clone());
 		notifyQuietly(() -> {
-			owner.sendMessage(config.msgUnsentReturned());
+			Texts.send(owner, "delivery.unsent-returned");
 			owner.playSound(owner.getLocation(), Sound.ENTITY_PARROT_FLY, 1f, 1f);
 		});
 	}
@@ -114,7 +108,7 @@ public final class MailDelivery {
 		}
 		ItemGive.giveOrDrop(owner, letter.clone());
 		notifyQuietly(() -> {
-			owner.sendMessage(recipientDied ? config.msgReturnedRecipientDied() : config.msgReturnedToSender());
+			Texts.send(owner, recipientDied ? "delivery.recipient-died" : "delivery.sent-returned");
 			owner.playSound(owner.getLocation(), Sound.ENTITY_PARROT_FLY, 1f, 1f);
 		});
 	}

@@ -17,6 +17,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.BookMeta;
 
 import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.tlibs.character.CharacterSession;
 import net.tfminecraft.tlibs.character.Characters;
 
@@ -49,14 +50,14 @@ public class LetterListener implements Listener {
         event.setCancelled(true);
         CharacterSession session = Characters.currentSession(player).orElse(null);
         if (session == null && Characters.available()) {
-            sendMessage(player, LetterConfig.needsCharacterMessage);
+            Texts.send(player, "letter.character-needed");
             return;
         }
         if (!event.isSigning()) {
             ItemStack restored = items.createEditedLetter(event.getNewBookMeta(), original);
             if (restored == null) {
                 warn("Failed to restore edited letter for " + player.getName());
-                sendMessage(player, LetterConfig.creationFailedMessage);
+                Texts.send(player, "letter.creation-failed");
                 return;
             }
             Bukkit.getScheduler().runTask(plugin, () -> {
@@ -68,14 +69,14 @@ public class LetterListener implements Listener {
         ItemStack sealed = items.createSealedLetter(event.getNewBookMeta(), player);
         if (sealed == null) {
             warn("Failed to create sealed letter for " + player.getName());
-            sendMessage(player, LetterConfig.creationFailedMessage);
+            Texts.send(player, "letter.creation-failed");
             return;
         }
         // The next-tick hop is required - setting the item inside the cancelled event does not stick.
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!isCurrent(player, session) || !unchanged(original, player.getInventory().getItem(slot))) return;
             player.getInventory().setItem(slot, sealed);
-            sendMessage(player, LetterConfig.signedMessage);
+            Texts.send(player, "letter.signed");
         });
     }
 
@@ -104,7 +105,7 @@ public class LetterListener implements Listener {
         ItemStack opened = items.createOpenedLetter(current);
         if (opened == null) {
             warn("Failed to create opened letter for " + player.getName());
-            sendMessage(player, LetterConfig.openFailedMessage);
+            Texts.send(player, "letter.open-failed");
             return;
         }
         // The book is already open for reading, so swap the item on the next tick.
@@ -118,7 +119,7 @@ public class LetterListener implements Listener {
             } else {
                 inventory.setItemInMainHand(opened);
             }
-            sendMessage(player, LetterConfig.openedMessage);
+            Texts.send(player, "letter.opened");
         });
     }
 
@@ -144,11 +145,6 @@ public class LetterListener implements Listener {
         boolean wasResolved = Boolean.TRUE.equals(before.remove("resolved"));
         boolean nowResolved = Boolean.TRUE.equals(after.remove("resolved"));
         return !wasResolved && nowResolved && before.equals(after);
-    }
-
-    private void sendMessage(Player player, String message) {
-        if (message == null || message.isEmpty()) return;
-        player.sendMessage(TextUtil.color(message));
     }
 
     private void warn(String message) {

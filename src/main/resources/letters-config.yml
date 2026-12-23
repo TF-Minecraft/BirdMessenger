@@ -1,6 +1,7 @@
 # ====================================
 # Letters Configuration
 # ====================================
+# Texts are in messages.yml.
 
 # Item paths (from MMOItems or ItemsAdder via TLibs)
 items:
@@ -10,14 +11,6 @@ items:
 
   # Vanilla item example: "v.iron_ingot"
   # ItemsAdder item example: "ia.tfmc:written_letter"
-
-# Messages sent to players (& colour codes and &#RRGGBB hex, empty = don't send)
-messages:
-  letter-signed: "&aYou have successfully signed your letter!"
-  letter-opened: "&7The seal breaks as you open the letter..."
-  letter-creation-failed: "&cFailed to create letter. Please make a ticket."
-  letter-open-failed: "&cFailed to open letter. Please make a ticket."
-  letter-needs-character: "&cChoose a character before writing letters. Your changes were not saved."
 
 # Feature settings
 settings:

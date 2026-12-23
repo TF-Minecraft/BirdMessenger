@@ -3,6 +3,11 @@ package net.tfminecraft.birdmessenger;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import org.junit.jupiter.api.extension.RegisterExtension;
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import net.kyori.adventure.text.Component;
+import java.util.Set;
+import java.nio.file.Files;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader;
 import io.papermc.paper.plugin.provider.classloader.PluginClassLoaderGroup;
@@ -32,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PluginLifecycleCoverageTest {
   @TempDir Path directory;
+  @RegisterExtension final Said said = new Said();
 
   @Test
   void configuredPaperClassLoaderInitializesTheRealPluginConstructor() throws Exception {
@@ -67,6 +73,11 @@ class PluginLifecycleCoverageTest {
       Logger logger = mock(Logger.class);
       doReturn(logger).when(plugin).getLogger();
       doNothing().when(plugin).saveDefaultConfig();
+      Path folder = directory.resolve("start" + scenario);
+      doReturn("BirdMessenger").when(plugin).getName();
+      doReturn(folder.toFile()).when(plugin).getDataFolder();
+      doAnswer(call -> BirdMessenger.class.getResourceAsStream("/" + call.getArgument(0)))
+          .when(plugin).getResource(any());
       YamlConfiguration yaml = new YamlConfiguration();
       yaml.set("discord.enabled", scenario != 2);
       doReturn(yaml).when(plugin).getConfig();
@@ -105,6 +116,13 @@ class PluginLifecycleCoverageTest {
           estates.verifyNoInteractions();
           verify(logger).warning(contains("no estate API"));
         }
+        // A first start writes the server's file without any texts in it, and the shipped texts beside it.
+        assertEquals(
+            Set.of(),
+            YamlConfiguration.loadConfiguration(folder.resolve("messages.yml").toFile()).getKeys(true));
+        assertTrue(
+            YamlConfiguration.loadConfiguration(folder.resolve("messages-default.yml").toFile())
+                .contains("send.bird-left"));
         assertNotNull(plugin.config());
         assertNotNull(plugin.sessions());
         assertSame(services.constructed().getFirst(), plugin.mail());
@@ -142,9 +160,35 @@ class PluginLifecycleCoverageTest {
           .thenThrow(new NoClassDefFoundError("old TLibs"));
       plugin.onEnable();
       verify(manager).disablePlugin(plugin);
-      verify(logger).severe(contains("TLibs 2.3.0"));
+      verify(logger).severe(contains("TLibs 2.9.0"));
       verify(plugin, never()).saveDefaultConfig();
       assertNull(plugin.sessions());
+    }
+  }
+
+  @Test
+  void missingMessageSystemDisablesBeforeMailIsLoadedSoTheMailFilesStayAsTheyAre() throws IOException {
+    BirdMessenger plugin = mock(BirdMessenger.class, CALLS_REAL_METHODS);
+    Logger logger = mock(Logger.class);
+    doReturn(logger).when(plugin).getLogger();
+    doReturn(directory.toFile()).when(plugin).getDataFolder();
+    List<String> files =
+        List.of("in_flight_mail.yml", "pending_mail.yml", "returned_mail.yml", "estates-journal.yml");
+    for (String file : files) Files.writeString(directory.resolve(file), "letters: kept");
+    PluginManager manager = mock(PluginManager.class);
+    try (var bukkit = mockStatic(Bukkit.class);
+         var characters = mockStatic(net.tfminecraft.tlibs.character.Characters.class);
+         var texts = mockStatic(Texts.class)) {
+      bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+      texts.when(() -> Texts.load(plugin)).thenThrow(new NoClassDefFoundError("old TLibs"));
+      plugin.onEnable();
+      verify(manager).disablePlugin(plugin);
+      assertNull(plugin.mail());
+      plugin.onDisable();
+    }
+    for (String file : files) assertEquals("letters: kept", Files.readString(directory.resolve(file)), file);
+    try (var left = Files.list(directory)) {
+      assertEquals(files.size(), left.count());
     }
   }
 
@@ -157,9 +201,11 @@ class PluginLifecycleCoverageTest {
     BirdMessengerCommand command = new BirdMessengerCommand(plugin);
     assertTrue(command.onCommand(sender, null, "birdmessenger", new String[0]));
     assertTrue(command.onCommand(sender, null, "birdmessenger", new String[] {"invalid"}));
-    verify(sender, times(2)).sendMessage("§eUsage: /birdmessenger reload");
+    assertEquals(
+        List.of("Usage: /birdmessenger reload", "Usage: /birdmessenger reload"), said.only(sender));
     assertTrue(command.onCommand(sender, null, "birdmessenger", new String[] {"reload"}));
-    verify(sender).sendMessage("§cYou do not have permission to reload BirdMessenger.");
+    verify(sender).sendMessage(any(Component.class));
+    assertEquals(List.of(), said.only(sender));
     verifyNoInteractions(config);
     assertEquals(
         List.of(), command.onTabComplete(sender, null, "birdmessenger", new String[] {"r"}));
@@ -171,21 +217,37 @@ class PluginLifecycleCoverageTest {
         List.of(), command.onTabComplete(sender, null, "birdmessenger", new String[] {"x"}));
     assertEquals(List.of(), command.onTabComplete(sender, null, "birdmessenger", new String[0]));
     PluginManager manager = mock(PluginManager.class);
-    try (var bukkit = mockStatic(Bukkit.class)) {
+    try (var bukkit = mockStatic(Bukkit.class);
+        var texts = mockStatic(Texts.class, CALLS_REAL_METHODS)) {
       bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+      texts.when(() -> Texts.reload(plugin)).thenAnswer(call -> null);
+      texts.when(Texts::problems).thenReturn(List.of());
       command.onCommand(sender, null, "birdmessenger", new String[] {"RELOAD"});
-      verify(sender).sendMessage(contains("Letters configuration was not reloaded"));
-      verify(sender).sendMessage(contains("Discord notify: §edisabled"));
+      assertEquals(
+          List.of(
+              "Reloaded config.yml.",
+              "Letters configuration was not reloaded; see the server log.",
+              "Reloaded messages.yml.",
+              "Discord notify: disabled (set discord.enabled: true to enable)."),
+          said.only(sender));
       when(plugin.reloadLettersConfig()).thenReturn(true);
       when(config.discordEnabled()).thenReturn(true);
+      texts.when(Texts::problems).thenReturn(List.of("first <red>", "second"));
       command.onCommand(sender, null, "birdmessenger", new String[] {"reload"});
-      verify(sender).sendMessage(contains("TFMCWeb is not loaded"));
+      assertEquals(
+          List.of(
+              "Reloaded config.yml.",
+              "Reloaded letters-config.yml.",
+              "messages.yml has 2 problem(s):",
+              "first <red>",
+              "second",
+              "Discord notify: enabled in config but TFMCWeb is not loaded."),
+          said.only(sender));
       when(manager.isPluginEnabled("TFMCWeb")).thenReturn(true);
       command.onCommand(sender, null, "birdmessenger", new String[] {"reload"});
-      verify(sender).sendMessage(contains("TFMCWeb loaded"));
+      assertEquals("Discord notify: enabled (TFMCWeb loaded).", said.only(sender).getLast());
       verify(config, times(3)).reload();
-      verify(sender, times(3)).sendMessage("§a[BirdMessenger] Reloaded config.yml.");
-      verify(sender, times(2)).sendMessage("§a[BirdMessenger] Reloaded letters-config.yml.");
+      texts.verify(() -> Texts.reload(plugin), times(3));
     }
   }
 

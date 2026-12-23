@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.Inventory;
@@ -15,10 +14,11 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import net.kyori.adventure.text.Component;
 import net.tfminecraft.rpcharacters.RPCharacters;
 import net.tfminecraft.rpcharacters.api.CharacterSkull;
 import net.tfminecraft.rpcharacters.mail.CharacterMailTarget;
-import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.birdmessenger.session.SelectedTarget;
 import net.tfminecraft.birdmessenger.session.SendSession;
 
@@ -30,20 +30,16 @@ public final class CharacterPickerGui implements InventoryHolder {
 	public static final int SLOT_CONFIRM = 50;
 	public static final int SLOT_NEXT = 53;
 
-	private final BirdMessenger plugin;
 	private List<SelectedTarget> targets;
 	private final Inventory inventory;
 	private final SendSession session;
 
 	public SendSession session() { return session; }
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
-	public CharacterPickerGui(BirdMessenger plugin, SendSession session, List<SelectedTarget> targets) {
-		this.plugin = plugin;
+	public CharacterPickerGui(SendSession session, List<SelectedTarget> targets) {
 		this.session = session;
 		this.targets = targets;
-		this.inventory = Bukkit.createInventory(this, 54, plugin.config().pickerTitle());
+		this.inventory = Bukkit.createInventory(this, 54, Texts.title("picker.title"));
 		render(0, null);
 	}
 
@@ -56,8 +52,6 @@ public final class CharacterPickerGui implements InventoryHolder {
 		this.targets = targets;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	public void render(int page, SelectedTarget selected) {
 		inventory.clear();
 		int maxPage = maxPage();
@@ -71,12 +65,12 @@ public final class CharacterPickerGui implements InventoryHolder {
 			inventory.setItem(i, skull(targets.get(index), selected));
 		}
 		if (page > 0) {
-			inventory.setItem(SLOT_PREV, named(Material.ARROW, ChatColor.YELLOW + "Previous"));
+			inventory.setItem(SLOT_PREV, named(Material.ARROW, Texts.button("back")));
 		}
-		inventory.setItem(SLOT_CANCEL, named(Material.BARRIER, ChatColor.RED + "Cancel"));
-		inventory.setItem(SLOT_CONFIRM, named(Material.LIME_WOOL, ChatColor.GREEN + "Confirm"));
+		inventory.setItem(SLOT_CANCEL, named(Material.BARRIER, Texts.button("cancel")));
+		inventory.setItem(SLOT_CONFIRM, named(Material.LIME_WOOL, Texts.button("confirm")));
 		if (page < maxPage) {
-			inventory.setItem(SLOT_NEXT, named(Material.ARROW, ChatColor.YELLOW + "Next"));
+			inventory.setItem(SLOT_NEXT, named(Material.ARROW, Texts.button("next")));
 		}
 	}
 
@@ -98,7 +92,7 @@ public final class CharacterPickerGui implements InventoryHolder {
 		return targets.get(index);
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
+	// The character name keeps the section colours it is stored with.
 	@SuppressWarnings("deprecation")
 	private ItemStack skull(SelectedTarget target, SelectedTarget selected) {
 		ItemStack head = CharacterSkull.fromTextures(
@@ -106,26 +100,24 @@ public final class CharacterPickerGui implements InventoryHolder {
 		ItemMeta meta = head.getItemMeta();
 		if (meta != null) {
 			meta.setDisplayName(target.getDisplayTab());
-			List<String> lore = new ArrayList<>();
+			List<Component> lore = new ArrayList<>();
 			boolean isSelected = selected != null && selected.getCharacterId().equals(target.getCharacterId());
 			if (isSelected) {
-				lore.add(ChatColor.GREEN + "Selected");
+				lore.addAll(Texts.lore("picker.selected"));
 				meta.addEnchant(Enchantment.UNBREAKING, 1, true);
 				meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
 			}
-			meta.setLore(lore);
+			meta.lore(lore);
 			head.setItemMeta(meta);
 		}
 		return head;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
-	private static ItemStack named(Material material, String name) {
+	private static ItemStack named(Material material, Component name) {
 		ItemStack item = new ItemStack(material);
 		ItemMeta meta = item.getItemMeta();
 		if (meta != null) {
-			meta.setDisplayName(name);
+			meta.displayName(name);
 			item.setItemMeta(meta);
 		}
 		return item;
