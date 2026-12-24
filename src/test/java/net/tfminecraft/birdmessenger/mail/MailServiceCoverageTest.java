@@ -3,6 +3,11 @@ package net.tfminecraft.birdmessenger.mail;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.Sound;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -39,6 +44,7 @@ import org.mockito.MockedStatic;
 import org.mockito.ArgumentCaptor;
 
 class MailServiceCoverageTest {
+  @RegisterExtension final Said said = new Said();
   @Test
   void arrivingMailWaitsWhenTheRecipientIsImprisonedDespiteAnActiveSessionAndEmptyInventory() {
     try (Fixture f = new Fixture()) {
@@ -360,7 +366,7 @@ class MailServiceCoverageTest {
       assertEquals(f.origin.ref().characterId().toString(), mail.getSenderCharacterId());
       assertTrue(mail.getDeliveryTime() >= before + 10_000);
       assertTrue(mail.getDeliveryTime() <= System.currentTimeMillis() + 10_000);
-      verify(f.sender).sendMessage("Departed");
+      assertEquals(List.of("The bird has left with your letter."), said.only(f.sender));
       assertEquals(1, f.scheduled.size());
       assertTrue(f.delays.getFirst() > 0 && f.delays.getFirst() <= 200);
       f.activeOwner();
@@ -385,7 +391,7 @@ class MailServiceCoverageTest {
       SelectedTarget self = new SelectedTarget(f.senderId, "self", "Self", "Self", null, null);
       assertFalse(f.service.trySend(f.sender, f.origin, letter, self));
       f.give.verify(() -> ItemGive.giveOrDrop(f.sender, letter));
-      verify(f.sender).sendMessage("Self forbidden");
+      assertEquals(List.of("You cannot send a letter to your own characters."), said.only(f.sender));
       assertTrue(f.inFlight.isEmpty());
       f.characters.verifyNoInteractions();
     }
@@ -406,7 +412,7 @@ class MailServiceCoverageTest {
       assertTrue(f.inFlight.containsKey(future.getId()));
       assertEquals(1, f.scheduled.size());
       verify(f.logger).info("Resumed 1 in-flight letter(s).");
-      verify(f.sender).sendMessage("Offline");
+      assertEquals(List.of("Your letter is waiting until they log in."), said.only(f.sender));
       f.scheduled.getFirst().run();
       verify(f.store).addPending(future);
       assertTrue(f.inFlight.isEmpty());
@@ -433,10 +439,15 @@ class MailServiceCoverageTest {
         f.service.resume();
         assertEquals(1, callbacks.size());
         verify(f.store).addPending(mail);
-        verify(f.sender, never()).sendMessage(anyString());
+        assertEquals(List.of(), said.to(f.sender));
         callbacks.getFirst().accept(queued);
-        verify(f.sender).sendMessage("Wrong character");
-        verify(f.sender).sendMessage(queued ? "DM sent" : "DM failed");
+        assertEquals(
+            List.of(
+                "Your letter is waiting until they play that character.",
+                queued
+                    ? "They have been sent a Discord DM about your letter."
+                    : "Could not notify them on Discord (they may not have a linked account)."),
+            said.only(f.sender));
       }
     }
   }
@@ -448,14 +459,14 @@ class MailServiceCoverageTest {
       StoredMail first = f.mail(0);
       f.inFlight.put(first.getId(), first);
       f.service.resume();
-      verify(f.sender, never()).sendMessage(anyString());
+      assertEquals(List.of(), said.to(f.sender));
       f.bukkit.when(() -> Bukkit.getPlayer(f.senderId)).thenReturn(null);
       StoredMail second = f.mail(0);
       f.inFlight.put(second.getId(), second);
       f.service.resume();
       verify(f.store).addPending(first);
       verify(f.store).addPending(second);
-      verify(f.sender, never()).sendMessage(anyString());
+      assertEquals(List.of(), said.to(f.sender));
     }
   }
 
@@ -642,7 +653,7 @@ class MailServiceCoverageTest {
 
         assertFalse(f.service.trySend(f.sender, f.origin, letter, f.target), callback);
         f.assertCapturedRefund(letter);
-        verify(f.sender, never()).sendMessage("Departed");
+        assertEquals(List.of(), said.to(f.sender));
       }
     }
   }
@@ -661,7 +672,7 @@ class MailServiceCoverageTest {
         verify(f.store, never()).removeInFlight(any());
         verifyNoInteractions(f.delivery);
         f.discord.verifyNoInteractions();
-        verify(f.sender, never()).sendMessage(anyString());
+        assertEquals(List.of(), said.to(f.sender));
 
         doNothing().when(f.store).addPending(mail);
         clearInvocations(f.store);
@@ -707,7 +718,8 @@ class MailServiceCoverageTest {
       ItemStack letter = mock(ItemStack.class);
       when(letter.clone()).thenReturn(mock(ItemStack.class));
       IllegalStateException disconnected = new IllegalStateException("Feedback unavailable");
-      doThrow(disconnected).when(f.sender).sendMessage("Departed");
+      doThrow(disconnected).when(f.sender)
+          .playSound(nullable(Location.class), any(Sound.class), anyFloat(), anyFloat());
 
       assertTrue(f.service.trySend(f.sender, f.origin, letter, f.target));
       StoredMail accepted = f.inFlight.values().iterator().next();
@@ -715,7 +727,8 @@ class MailServiceCoverageTest {
       var order = inOrder(f.store, f.scheduler, f.sender);
       order.verify(f.store).putInFlight(accepted);
       order.verify(f.scheduler).runTaskLater(eq(f.plugin), any(Runnable.class), anyLong());
-      order.verify(f.sender).sendMessage("Departed");
+      order.verify(f.sender).playSound(nullable(Location.class), any(Sound.class), anyFloat(), anyFloat());
+      assertEquals(List.of("The bird has left with your letter."), said.only(f.sender));
       verify(f.logger).log(eq(Level.SEVERE), contains(accepted.getId().toString()), same(disconnected));
       f.give.verifyNoInteractions();
       verify(f.store, never()).addPending(anyString(), any(MailStore.PendingLetter.class));
@@ -743,7 +756,7 @@ class MailServiceCoverageTest {
       assertTrue(f.inFlight.isEmpty());
       assertTrue(f.scheduled.isEmpty());
       f.give.verifyNoInteractions();
-      verify(f.sender, never()).sendMessage(anyString());
+      assertEquals(List.of(), said.to(f.sender));
       verifyNoInteractions(f.logger);
     }
   }
@@ -764,12 +777,13 @@ class MailServiceCoverageTest {
           f.characters.when(RPCharacters::listMailTargets).thenReturn(List.of());
         }
         IllegalStateException failure = new IllegalStateException("Notification failed");
-        doThrow(failure).when(f.sender).sendMessage(anyString());
+        said.stopCatching();
+        doThrow(failure).when(f.sender).sendMessage(any(Component.class));
 
         assertFalse(f.service.trySend(f.sender, f.origin, letter, target), refusal);
         f.give.verify(() -> ItemGive.giveOrDrop(f.sender, letter), times(1));
         verify(f.store, never()).addPending(anyString(), any(MailStore.PendingLetter.class));
-        verify(f.logger).log(eq(Level.SEVERE), contains("returning their letter"), same(failure));
+        verify(f.sender).sendMessage(any(Component.class));
         assertTrue(f.inFlight.isEmpty());
       }
     }
@@ -784,11 +798,12 @@ class MailServiceCoverageTest {
         return List.of();
       });
       IllegalStateException failure = new IllegalStateException("Notification failed");
-      doThrow(failure).when(f.sender).sendMessage("Unavailable");
+      said.stopCatching();
+      doThrow(failure).when(f.sender).sendMessage(any(Component.class));
 
       assertFalse(f.service.trySend(f.sender, f.origin, letter, f.target));
       f.assertCapturedRefund(letter);
-      verify(f.logger).log(eq(Level.SEVERE), contains("returning their letter"), same(failure));
+      verify(f.sender).sendMessage(any(Component.class));
     }
   }
 
@@ -808,7 +823,7 @@ class MailServiceCoverageTest {
 
         assertSame(failure, assertThrows(IllegalStateException.class,
             () -> f.service.trySend(f.sender, f.origin, letter, self)));
-        verify(f.sender, never()).sendMessage(anyString());
+        assertEquals(List.of(), said.to(f.sender));
         verifyNoInteractions(f.logger);
         assertTrue(f.inFlight.isEmpty());
       }
@@ -861,14 +876,6 @@ class MailServiceCoverageTest {
       when(owner.getInventory()).thenReturn(inventory);
       when(inventory.getStorageContents()).thenReturn(new ItemStack[36]);
       when(inventory.getMaxStackSize()).thenReturn(64);
-      when(config.msgCannotSendToSelf()).thenReturn("Self forbidden");
-      when(config.msgRecipientUnavailable()).thenReturn("Unavailable");
-      when(config.msgDifferentWorld()).thenReturn("Different world");
-      when(config.msgBirdLeft(10)).thenReturn("Departed");
-      when(config.msgWaitingForCharacter()).thenReturn("Wrong character");
-      when(config.msgLetterPendingOffline()).thenReturn("Offline");
-      when(config.msgDiscordDmSent()).thenReturn("DM sent");
-      when(config.msgDiscordDmFailed()).thenReturn("DM failed");
       when(store.inFlight()).thenReturn(inFlight);
       doAnswer(
               call -> {

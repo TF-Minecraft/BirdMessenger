@@ -37,13 +37,15 @@ public final class BirdMessenger extends JavaPlugin {
 		try {
 			// Probe API linkage; registration can arrive later and is checked per action.
 			Characters.available();
+			Texts.load(this);
 		} catch (LinkageError error) {
-			getLogger().severe("BirdMessenger requires TLibs 2.3.0 or newer; disabling.");
+			getLogger().severe("BirdMessenger requires TLibs 2.9.0 or newer; disabling.");
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
 		saveDefaultConfig();
 		config = new BirdConfig(this);
+		config.noteMovedTexts();
 		letters = new LetterFeature(this);
 		letters.reload();
 		sessions = new SendSessionManager(this);
@@ -123,17 +125,17 @@ public final class BirdMessenger extends JavaPlugin {
 	public void openLetterGui(Player player) {
 		var token = Characters.currentSession(player);
 		if (token.isEmpty()) {
-			player.sendMessage(config.msgRpcMissing());
+			Texts.send(player, "mailbox.unavailable");
 			return;
 		}
 		sessions.returnLetter(player, false);
 		if (!Characters.isCurrent(token.get()) || sessions.get(player.getUniqueId()) != null) return;
 		SendSession session = sessions.getOrCreate(player);
 		if (session == null) {
-			player.sendMessage(config.msgRpcMissing());
+			Texts.send(player, "mailbox.unavailable");
 			return;
 		}
-		player.openInventory(new LetterGui(this, session).getInventory());
+		player.openInventory(new LetterGui(session).getInventory());
 	}
 
 	public void openPicker(Player player, SendSession session) {
@@ -145,24 +147,24 @@ public final class BirdMessenger extends JavaPlugin {
 		}
 		if (!Bukkit.getPluginManager().isPluginEnabled("RPCharacters")) {
 			sessions.returnLetter(player, session, false);
-			player.sendMessage(config.msgRpcMissing());
+			Texts.send(player, "picker.unavailable");
 			return;
 		}
 		List<SelectedTarget> targets = CharacterPickerGui.loadTargets();
 		if (targets.isEmpty()) {
 			sessions.returnLetter(player, session, false);
-			player.sendMessage(config.msgNoTargets());
+			Texts.send(player, "picker.no-characters");
 			return;
 		}
 		targets.removeIf(t -> player.getUniqueId().equals(t.getOwnerUuid()));
 		if (targets.isEmpty()) {
 			sessions.returnLetter(player, session, false);
-			player.sendMessage(config.msgCannotSendToSelf());
+			Texts.send(player, "picker.own-character");
 			return;
 		}
-		CharacterPickerGui picker = new CharacterPickerGui(this, session, targets);
+		CharacterPickerGui picker = new CharacterPickerGui(session, targets);
 		if (!sessions.isCurrent(player, session)) return;
-		player.sendMessage(config.msgPickerSelect());
+		Texts.send(player, "picker.choose");
 		player.openInventory(picker.getInventory());
 		// Skin lookups can take minutes, so fill in missing heads after the picker is open.
 		RPCharacters.refreshMailTargetTexturesAsync(() -> refreshPickerHeads(player, picker));

@@ -10,12 +10,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.rpcharacters.RPCharacters;
 import net.tfminecraft.birdmessenger.session.SelectedTarget;
 import net.tfminecraft.birdmessenger.session.SendSession;
 import net.tfminecraft.birdmessenger.util.ItemGive;
 import net.tfminecraft.tlibs.character.CharacterSession;
 import net.tfminecraft.tlibs.character.Characters;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public final class MailService {
 
@@ -26,7 +28,7 @@ public final class MailService {
 	public MailService(BirdMessenger plugin, MailStore store) {
 		this.plugin = plugin;
 		this.store = store;
-		this.delivery = new MailDelivery(plugin.config());
+		this.delivery = new MailDelivery();
 	}
 
 	public MailStore store() {
@@ -50,7 +52,7 @@ public final class MailService {
 		}
 		if (sender.getUniqueId().equals(target.getOwnerUuid())) {
 			refundLetter(sender, origin, letter);
-			notifyAfterRefund(() -> sender.sendMessage(plugin.config().msgCannotSendToSelf()));
+			Texts.send(sender, "picker.own-character");
 			return false;
 		}
 		boolean listed = RPCharacters.listMailTargets().stream().anyMatch(recipient ->
@@ -58,13 +60,13 @@ public final class MailService {
 						&& target.getCharacterId().equals(recipient.getCharacterId()));
 		if (!listed) {
 			refundLetter(sender, origin, letter);
-			notifyAfterRefund(() -> sender.sendMessage(plugin.config().msgRecipientUnavailable()));
+			Texts.send(sender, "send.recipient-gone");
 			return false;
 		}
 		Integer flightSeconds = FlightTime.computeFlightSecondsAtSend(plugin.config(), sender, target);
 		if (flightSeconds == null) {
 			refundLetter(sender, origin, letter);
-			notifyAfterRefund(() -> sender.sendMessage(plugin.config().msgDifferentWorld()));
+			Texts.send(sender, "send.different-world");
 			return false;
 		}
 		long deliveryTime = System.currentTimeMillis() + (flightSeconds * 1000L);
@@ -86,21 +88,14 @@ public final class MailService {
 		// The store owns the letter now; later failures must not trigger a caller refund.
 		try {
 			schedule(mail);
-			sender.sendMessage(plugin.config().msgBirdLeft(flightSeconds));
+			Texts.send(sender, "send.bird-left",
+					Arg.text("time", FlightTime.formatDuration(Math.max(1, flightSeconds))));
 			sender.playSound(sender.getLocation(), Sound.ENTITY_PARROT_AMBIENT, 1f, 1.2f);
 		} catch (RuntimeException ex) {
 			plugin.getLogger().log(Level.SEVERE,
 					"Could not finish scheduling or feedback for accepted letter " + mail.getId(), ex);
 		}
 		return true;
-	}
-
-	private void notifyAfterRefund(Runnable notification) {
-		try {
-			notification.run();
-		} catch (RuntimeException ex) {
-			plugin.getLogger().log(Level.SEVERE, "Could not notify sender after returning their letter", ex);
-		}
 	}
 
 	private void refundLetter(Player sender, CharacterSession origin, ItemStack letter) {
@@ -194,17 +189,17 @@ public final class MailService {
 		}
 		boolean ownerOnline = owner != null && owner.isOnline();
 		if (ownerOnline && !MailDelivery.isActiveCharacter(owner, mail.getCharacterId())) {
-			sender.sendMessage(plugin.config().msgWaitingForCharacter());
+			Texts.send(sender, "delivery.waiting-for-character");
 		} else if (!ownerOnline) {
-			sender.sendMessage(plugin.config().msgLetterPendingOffline());
+			Texts.send(sender, "delivery.waiting-for-login");
 		}
 		if (discordQueued == null) {
 			return;
 		}
 		if (discordQueued) {
-			sender.sendMessage(plugin.config().msgDiscordDmSent());
+			Texts.send(sender, "delivery.discord-sent");
 		} else {
-			sender.sendMessage(plugin.config().msgDiscordDmFailed());
+			Texts.send(sender, "delivery.discord-failed");
 		}
 	}
 }

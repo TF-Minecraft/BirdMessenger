@@ -7,7 +7,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
 import net.tfminecraft.birdmessenger.session.SendSession;
 
 public final class LetterGui implements InventoryHolder {
@@ -19,13 +19,11 @@ public final class LetterGui implements InventoryHolder {
 
 	public SendSession session() { return session; }
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
-	public LetterGui(BirdMessenger plugin, SendSession session) {
+	public LetterGui(SendSession session) {
 		this.session = session;
-		this.inventory = Bukkit.createInventory(this, 9, plugin.config().letterTitle());
+		this.inventory = Bukkit.createInventory(this, 9, Texts.title("mailbox.title"));
 		session.setLetterInventory(inventory);
-		ItemStack pane = pane(plugin);
+		ItemStack pane = pane();
 		for (int i = 0; i < 9; i++) {
 			if (i != LETTER_SLOT) {
 				inventory.setItem(i, pane);
@@ -33,13 +31,11 @@ public final class LetterGui implements InventoryHolder {
 		}
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
-	private static ItemStack pane(BirdMessenger plugin) {
+	private static ItemStack pane() {
 		ItemStack pane = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
 		ItemMeta meta = pane.getItemMeta();
 		if (meta != null) {
-			meta.setDisplayName(plugin.config().paneName());
+			meta.displayName(Texts.item("mailbox.pane"));
 			pane.setItemMeta(meta);
 		}
 		return pane;

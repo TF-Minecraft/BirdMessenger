@@ -11,6 +11,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 
 import net.tfminecraft.birdmessenger.BirdMessenger;
+import net.tfminecraft.birdmessenger.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 public final class BirdMessengerCommand implements CommandExecutor, TabCompleter {
 
@@ -23,28 +25,38 @@ public final class BirdMessengerCommand implements CommandExecutor, TabCompleter
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 		if (args.length == 0 || !args[0].equalsIgnoreCase("reload")) {
-			sender.sendMessage("§eUsage: /birdmessenger reload");
+			Texts.send(sender, "command.usage");
 			return true;
 		}
 		if (!sender.hasPermission("birdmessenger.reload")) {
-			sender.sendMessage("§cYou do not have permission to reload BirdMessenger.");
+			Texts.noPermission(sender);
 			return true;
 		}
+		Texts.reload(plugin);
 		plugin.config().reload();
-		sender.sendMessage("§a[BirdMessenger] Reloaded config.yml.");
+		Texts.send(sender, "command.config-reloaded");
 		if (plugin.reloadLettersConfig()) {
-			sender.sendMessage("§a[BirdMessenger] Reloaded letters-config.yml.");
+			Texts.send(sender, "command.letters-reloaded");
 		} else {
-			sender.sendMessage("§c[BirdMessenger] Letters configuration was not reloaded; see the server log.");
+			Texts.send(sender, "command.letters-failed");
+		}
+		List<String> problems = Texts.problems();
+		if (problems.isEmpty()) {
+			Texts.send(sender, "command.messages-reloaded");
+		} else {
+			Texts.send(sender, "command.problems", Arg.text("count", problems.size()));
+			for (String problem : problems) {
+				Texts.send(sender, "command.problem", Arg.text("problem", problem));
+			}
 		}
 		if (plugin.config().discordEnabled()) {
 			if (Bukkit.getPluginManager().isPluginEnabled("TFMCWeb")) {
-				sender.sendMessage("§7Discord notify: §aenabled§7 (TFMCWeb loaded).");
+				Texts.send(sender, "command.discord-on");
 			} else {
-				sender.sendMessage("§7Discord notify: §cenabled in config but TFMCWeb is not loaded.");
+				Texts.send(sender, "command.discord-unavailable");
 			}
 		} else {
-			sender.sendMessage("§7Discord notify: §edisabled§7 (set discord.enabled: true to enable).");
+			Texts.send(sender, "command.discord-off");
 		}
 		return true;
 	}

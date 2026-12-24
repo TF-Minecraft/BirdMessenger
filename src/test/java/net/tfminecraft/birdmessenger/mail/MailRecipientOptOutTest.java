@@ -3,6 +3,8 @@ package net.tfminecraft.birdmessenger.mail;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,12 +26,13 @@ import net.tfminecraft.tlibs.character.CharacterSession;
 import net.tfminecraft.tlibs.character.Characters;
 
 class MailRecipientOptOutTest {
+    @RegisterExtension final Said said = new Said();
     @Test void staleSelectionReturnsLetterAndNeverQueuesDelivery() {
         try (Fixture f = new Fixture()) {
             f.rpc.when(RPCharacters::listMailTargets).thenReturn(List.of());
             assertFalse(f.service.trySend(f.sender, f.origin, f.letter, f.target));
             f.give.verify(() -> ItemGive.giveOrDrop(f.sender, f.letter));
-            verify(f.sender).sendMessage("Recipient unavailable");
+            assertEquals(List.of("That character is no longer available for mail. Your letter has been returned."), said.only(f.sender));
             verifyNoInteractions(f.store);
             f.flight.verifyNoInteractions();
         }
@@ -43,7 +46,7 @@ class MailRecipientOptOutTest {
             assertFalse(f.service.trySend(f.sender, f.origin, f.letter, f.target));
             f.flight.verify(() -> FlightTime.computeFlightSecondsAtSend(f.config, f.sender, f.target));
             f.give.verify(() -> ItemGive.giveOrDrop(f.sender, f.letter));
-            verify(f.sender).sendMessage("Different world");
+            assertEquals(List.of("The bird cannot reach them from here."), said.only(f.sender));
             verifyNoInteractions(f.store);
         }
     }
@@ -54,7 +57,7 @@ class MailRecipientOptOutTest {
             f.rpc.when(RPCharacters::listMailTargets).thenReturn(List.of(f.recipient));
             assertFalse(f.service.trySend(f.sender, f.origin, f.letter, f.target));
             f.give.verify(() -> ItemGive.giveOrDrop(f.sender, f.letter));
-            verify(f.sender).sendMessage("Recipient unavailable");
+            assertEquals(List.of("That character is no longer available for mail. Your letter has been returned."), said.only(f.sender));
             verifyNoInteractions(f.store);
             f.flight.verifyNoInteractions();
         }
@@ -116,8 +119,6 @@ class MailRecipientOptOutTest {
 
         Fixture() {
             when(plugin.config()).thenReturn(config);
-            when(config.msgRecipientUnavailable()).thenReturn("Recipient unavailable");
-            when(config.msgDifferentWorld()).thenReturn("Different world");
             when(sender.getUniqueId()).thenReturn(senderId);
             when(sender.isOnline()).thenReturn(true);
             when(recipient.getOwnerUuid()).thenReturn(ownerId);

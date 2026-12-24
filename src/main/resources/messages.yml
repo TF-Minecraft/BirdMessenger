@@ -1,0 +1,164 @@
+# Every text BirdMessenger shows to players and staff. Keys and placeholders in {braces} must stay.
+# A text set to "" is not shown. Letter items are set up in letters-config.yml, and the Discord message is
+# written by TFMCWeb: neither is here. Confirm, Cancel, Back and Next are shared: plugins/TLibs/message-style.yml.
+# "sound: none" is there because the plugin plays its own sounds, or none.
+
+# Using a bird mailbox: the menu that takes the letter.
+mailbox:
+  title:
+    type: info
+    text: "Bird Messenger"
+  # The name of the grey panes around the letter slot.
+  pane:
+    type: info
+    text: " "
+  # Shown above the hotbar.
+  unavailable:
+    type: denied
+    text: "<text>Character mail is <denied>unavailable</denied> right now"
+  only-letters:
+    type: error
+    sound: none
+    text: "Only letters can be sent by bird."
+  one-letter:
+    type: error
+    sound: none
+    text: "You can only place one letter at a time."
+
+# Choosing who gets the letter. After the last three the letter has already been given back.
+picker:
+  title:
+    type: info
+    text: "Send letter"
+  # Under the name of the chosen character.
+  selected:
+    type: success
+    text: "Selected"
+  choose:
+    type: info
+    text: "Click a character, then confirm."
+  nobody-chosen:
+    type: error
+    sound: none
+    text: "Select a character first."
+  unavailable:
+    type: error
+    sound: none
+    text: "Character mail is unavailable right now."
+  no-characters:
+    type: error
+    sound: none
+    text: "No characters are available to send to."
+  own-character:
+    type: error
+    sound: none
+    text: "You cannot send a letter to your own characters."
+
+# Sending the letter, or getting it back before it left.
+send:
+  # {time} works here too: how long the flight takes. "/tlibs messages check" then calls it unknown, which is harmless.
+  bird-left:
+    type: success
+    text: "The bird has left with your letter."
+  returned:
+    type: info
+    text: "Your letter has been returned to you."
+  cancelled:
+    type: info
+    text: "Letter cancelled."
+  recipient-gone:
+    type: error
+    sound: none
+    text: "That character is no longer available for mail. Your letter has been returned."
+  different-world:
+    type: error
+    sound: none
+    text: "The bird cannot reach them from here."
+
+# After the flight. These are never held back as repeats, so keep them away from the types error and denied.
+delivery:
+  # To the recipient. The character name keeps its own colours.
+  arrived:
+    type: reward
+    text: "A bird lands at your feet with a letter for <accent>{character}</accent>."
+  # To the sender.
+  delivered:
+    type: success
+    text: "Your letter was delivered!"
+  waiting-for-character:
+    type: info
+    text: "Your letter is waiting until they play that character."
+  waiting-for-login:
+    type: info
+    text: "Your letter is waiting until they log in."
+  discord-sent:
+    type: info
+    text: "They have been sent a Discord DM about your letter."
+  discord-failed:
+    type: info
+    text: "Could not notify them on Discord (they may not have a linked account)."
+  # A letter that never left, handed back later.
+  unsent-returned:
+    type: info
+    text: "A bird lands at your feet and returns your <accent>unsent letter</accent>."
+  recipient-died:
+    type: info
+    text: "A bird brings back <accent>a letter you sent</accent>. Returned: <warning>the recipient has died</warning>."
+  sent-returned:
+    type: info
+    text: "A bird brings back <accent>a letter you sent</accent>. Returned."
+
+# Writing, sealing and opening letters.
+letter:
+  signed:
+    type: success
+    text: "You have successfully signed your letter!"
+  opened:
+    type: info
+    text: "The seal breaks as you open the letter..."
+  creation-failed:
+    type: error
+    sound: none
+    text: "Failed to create letter. Please make a ticket."
+  open-failed:
+    type: error
+    sound: none
+    text: "Failed to open letter. Please make a ticket."
+  character-needed:
+    type: error
+    sound: none
+    text: "Choose a character before writing letters. Your changes were not saved."
+
+# Staff, /birdmessenger.
+command:
+  usage:
+    type: usage
+    text: "Usage: <accent>/birdmessenger reload"
+  config-reloaded:
+    type: staff
+    text: "Reloaded config.yml."
+  letters-reloaded:
+    type: staff
+    text: "Reloaded letters-config.yml."
+  letters-failed:
+    type: staff
+    text: "<error>Letters configuration was not reloaded; see the server log."
+  messages-reloaded:
+    type: staff
+    text: "Reloaded messages.yml."
+  # Mistakes in the server's messages.yml, one line each.
+  problems:
+    type: staff
+    text: "<warning>messages.yml has <val>{count}</val> problem(s):"
+  problem:
+    type: staff
+    text: "<muted>{problem}"
+  discord-on:
+    type: staff
+    text: "Discord notify: <success>enabled</success> (TFMCWeb loaded)."
+  discord-unavailable:
+    type: staff
+    text: "Discord notify: <error>enabled in config but TFMCWeb is not loaded."
+  discord-off:
+    type: staff
+    text: "Discord notify: <warning>disabled</warning> (set discord.enabled: true to enable)."

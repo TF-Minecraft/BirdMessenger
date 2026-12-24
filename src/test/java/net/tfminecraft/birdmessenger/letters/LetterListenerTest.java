@@ -3,6 +3,8 @@ package net.tfminecraft.birdmessenger.letters;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
@@ -37,6 +39,7 @@ import net.tfminecraft.tlibs.character.CharacterRef;
 import net.tfminecraft.tlibs.character.CharacterSession;
 
 class LetterListenerTest {
+    @RegisterExtension final Said said = new Said();
     private BirdMessenger plugin;
     private Player player;
     private PlayerInventory inventory;
@@ -326,7 +329,7 @@ class LetterListenerTest {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             new LetterListener(plugin).onBookSign(event);
             verify(event).setCancelled(true);
-            verify(player).sendMessage(TextUtil.color(LetterConfig.creationFailedMessage));
+            assertEquals(List.of("Failed to create letter. Please make a ticket."), said.only(player));
             verify(inventory, never()).setItem(anyInt(), any());
             verifyNoInteractions(scheduler);
         }
@@ -341,7 +344,7 @@ class LetterListenerTest {
              })) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             new LetterListener(plugin).onBookOpen(event);
-            verify(player).sendMessage(TextUtil.color(LetterConfig.openFailedMessage));
+            assertEquals(List.of("Failed to open letter. Please make a ticket."), said.only(player));
             verify(inventory, never()).setItemInOffHand(any());
             verifyNoInteractions(scheduler);
         }
@@ -373,9 +376,14 @@ class LetterListenerTest {
                 pending.getLast().run();
                 if (change.equals("current")) {
                     verifyWrite(operation);
+                    assertEquals(switch (operation) {
+                        case "sign" -> List.of("You have successfully signed your letter!");
+                        case "open" -> List.of("The seal breaks as you open the letter...");
+                        default -> List.of();
+                    }, said.only(player));
                 } else {
                     verifyNoWrites();
-                    verify(player, never()).sendMessage(anyString());
+                    assertEquals(List.of(), said.to(player));
                 }
             }
         }
@@ -423,8 +431,8 @@ class LetterListenerTest {
             verify(factory, never()).createEditedLetter(any(), any());
             verify(factory, never()).createSealedLetter(any(), any());
             verify(factory, never()).createOpenedLetter(any());
-            if (operation.equals("open")) verify(player, never()).sendMessage(anyString());
-            else verify(player).sendMessage(contains("Choose a character before writing letters"));
+            assertEquals(operation.equals("open") ? List.of() : List.of(
+                    "Choose a character before writing letters. Your changes were not saved."), said.only(player));
         }
     }
 

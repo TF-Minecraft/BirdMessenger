@@ -3,14 +3,16 @@ package net.tfminecraft.birdmessenger.session;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import net.tfminecraft.birdmessenger.testsupport.Said;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
-import net.tfminecraft.birdmessenger.BirdConfig;
 import net.tfminecraft.birdmessenger.BirdMessenger;
 import net.tfminecraft.birdmessenger.gui.CharacterPickerGui;
 import net.tfminecraft.birdmessenger.gui.LetterGui;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 class SendSessionManagerTest {
+    @RegisterExtension final Said said = new Said();
     @Test void readySessionsRetainSelectionAndCancelExactlyOnce() {
         try (Fixture f = new Fixture()) {
             assertNull(f.sessions.get(null));
@@ -71,8 +74,7 @@ class SendSessionManagerTest {
             assertNull(f.sessions.get(f.id));
             assertNull(session.getLetter());
             f.give.verify(() -> ItemGive.giveOrDrop(f.player, f.letter), times(1));
-            verify(f.player).sendMessage("Returned");
-            verify(f.player).sendMessage("Cancelled");
+            assertEquals(List.of("Your letter has been returned to you.", "Letter cancelled."), said.only(f.player));
             verifyNoInteractions(f.store);
             f.start();
             f.sessions.returnLetter(f.player, false);
@@ -169,7 +171,7 @@ class SendSessionManagerTest {
             assertSame(replacement.get(), f.sessions.get(f.id));
             f.give.verify(() -> ItemGive.giveOrDrop(f.player, f.letter), never());
             verify(f.store).addPending(eq(f.token.ref().characterId().toString()), argThat(p -> p.item == f.letter));
-            verify(f.player, never()).sendMessage("Cancelled");
+            assertEquals(List.of(), said.to(f.player));
         }
     }
 
@@ -344,7 +346,6 @@ class SendSessionManagerTest {
 
     private static final class Fixture implements AutoCloseable {
         final BirdMessenger plugin = mock(BirdMessenger.class);
-        final BirdConfig config = mock(BirdConfig.class);
         final MailService mail = mock(MailService.class);
         final MailStore store = mock(MailStore.class);
         final Player player = mock(Player.class);
@@ -362,7 +363,6 @@ class SendSessionManagerTest {
         final Location location = new Location(world, 1, 64, 2);
         final SendSessionManager sessions;
         Fixture() {
-            when(plugin.config()).thenReturn(config);
             when(plugin.getLogger()).thenReturn(logger);
             when(player.getInventory()).thenReturn(inventory);
             when(inventory.addItem(any())).thenReturn(new HashMap<>());
@@ -370,8 +370,6 @@ class SendSessionManagerTest {
             when(player.getLocation()).thenReturn(location);
             when(plugin.mail()).thenReturn(mail);
             when(mail.store()).thenReturn(store);
-            when(config.msgLetterReturned()).thenReturn("Returned");
-            when(config.msgLetterCancelled()).thenReturn("Cancelled");
             when(player.getUniqueId()).thenReturn(id);
             when(player.isOnline()).thenReturn(true);
             when(letter.getType()).thenReturn(mock(Material.class));

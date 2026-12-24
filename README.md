@@ -10,7 +10,7 @@ BirdMessenger turns written correspondence into an in-world activity. Players se
 - **Recipient opt-out** — characters can be hidden from the recipient list through RPCharacters; already-sent mail still arrives.
 - **Physical letters** — send supported blank, sealed, or opened letter items while preserving the item and its contents.
 - **Sealed correspondence** — sign letters with their own title and break the seal when opening them to read.
-- **Travel time** — delivery time follows the distance to the recipient's character location, with an estimated arrival shown to the sender.
+- **Travel time** — delivery time follows the distance to the recipient's character location; the departure message can show the estimated arrival.
 - **Pending deliveries** — letters wait until their recipient is online and using the correct character; in-flight mail resumes after a restart.
 - **Delivery feedback** — sender and recipient receive messages and bird-themed sound feedback as correspondence progresses.
 - **Letters after a death** — letters waiting for a dead character go to their will heir, or back to whoever wrote them.
