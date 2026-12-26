@@ -71,6 +71,10 @@ public final class BirdConfig {
 		return Math.max(1L, yaml().getLong("delivery-delay-ticks", 22000L));
 	}
 
+	public boolean allowOwnCharacters() {
+		return yaml().getBoolean("allow-own-characters", false);
+	}
+
 	public boolean discordEnabled() {
 		return yaml().getBoolean("discord.enabled", true);
 	}

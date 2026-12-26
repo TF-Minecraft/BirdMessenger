@@ -156,7 +156,9 @@ public final class BirdMessenger extends JavaPlugin {
 			Texts.send(player, "picker.no-characters");
 			return;
 		}
-		targets.removeIf(t -> player.getUniqueId().equals(t.getOwnerUuid()));
+		if (!config.allowOwnCharacters()) {
+			targets.removeIf(t -> player.getUniqueId().equals(t.getOwnerUuid()));
+		}
 		if (targets.isEmpty()) {
 			sessions.returnLetter(player, session, false);
 			Texts.send(player, "picker.own-character");
@@ -177,7 +179,9 @@ public final class BirdMessenger extends JavaPlugin {
 		}
 		SendSession session = picker.session();
 		List<SelectedTarget> targets = CharacterPickerGui.loadTargets();
-		targets.removeIf(t -> player.getUniqueId().equals(t.getOwnerUuid()));
+		if (!config.allowOwnCharacters()) {
+			targets.removeIf(t -> player.getUniqueId().equals(t.getOwnerUuid()));
+		}
 		picker.setTargets(targets);
 		SelectedTarget selected = session.getSelected();
 		if (selected != null) {

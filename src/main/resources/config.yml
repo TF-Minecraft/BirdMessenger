@@ -1,4 +1,6 @@
 # Texts are in messages.yml.
+# Include the sender’s active and other characters in the recipient list.
+allow-own-characters: false
 coop: iaf(tfmc:bird_coop)
 letter: ia.iasurvival:letter
 # The default also accepts its sealed/opened variants and the items in letters-config.yml.

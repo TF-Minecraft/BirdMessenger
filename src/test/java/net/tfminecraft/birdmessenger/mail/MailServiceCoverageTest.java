@@ -398,6 +398,28 @@ class MailServiceCoverageTest {
   }
 
   @Test
+  void ownCharactersRequireExplicitOptIn() {
+    try (Fixture f = new Fixture()) {
+      var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+      when(f.plugin.getConfig()).thenReturn(yaml);
+      var config = new BirdConfig(f.plugin);
+      when(f.plugin.config()).thenReturn(config);
+      assertFalse(config.allowOwnCharacters());
+      yaml.set("allow-own-characters", false);
+      assertFalse(config.allowOwnCharacters());
+      yaml.set("allow-own-characters", true);
+      SelectedTarget self = new SelectedTarget(f.senderId, "self", "Self", "Self", null, null);
+      f.characters.when(RPCharacters::listMailTargets).thenReturn(List.of(
+          new CharacterMailTarget(f.senderId, "self", "Self", "Self", null, null, null, null)));
+      f.flight.when(() -> FlightTime.computeFlightSecondsAtSend(config, f.sender, self)).thenReturn(30);
+      ItemStack letter = mock(ItemStack.class);
+      when(letter.clone()).thenReturn(mock(ItemStack.class));
+      assertTrue(f.service.trySend(f.sender, f.origin, letter, self));
+      assertEquals(1, f.inFlight.size());
+    }
+  }
+
+  @Test
   void resumeCompletesExpiredMailAndSchedulesFutureMail() {
     try (Fixture f = new Fixture()) {
       f.service.resume();
