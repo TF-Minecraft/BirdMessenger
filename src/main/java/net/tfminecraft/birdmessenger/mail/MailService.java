@@ -50,7 +50,7 @@ public final class MailService {
 			refundLetter(sender, origin, letter);
 			return false;
 		}
-		if (sender.getUniqueId().equals(target.getOwnerUuid())) {
+		if (sender.getUniqueId().equals(target.getOwnerUuid()) && !plugin.config().allowOwnCharacters()) {
 			refundLetter(sender, origin, letter);
 			Texts.send(sender, "picker.own-character");
 			return false;
